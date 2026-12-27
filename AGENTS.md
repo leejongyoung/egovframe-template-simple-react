@@ -16,7 +16,7 @@ contributions to `eGovFramework/egovframe-template-simple-react`.
   those branches; inspect their roles before creating any extra tracks.
 
 Upstream's existing workflows target `main`. The separate fork CI targets
-`work` PRs and pushes and runs: npm ci, Vite build, and Vitest test:run (Node 22).
+`work` PRs and pushes and runs: npm ci, lint, Vite build, and Vitest test:run (Node 22 and 24).
 Use that result as the baseline check. For changes outside its tested scope,
 add a targeted verification and record the exact command/result in the PR.
 
