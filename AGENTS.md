@@ -8,12 +8,11 @@ contributions to `eGovFramework/egovframe-template-simple-react`.
 
 - `main` must remain byte-identical to upstream `main`. Never commit to it.
   `.github/workflows/sync-upstream-main.yml` fast-forwards it daily and on
-  manual dispatch. Divergence fails without force-pushing.
+  manual dispatch. Divergence is reported without force-pushing. Integration needs a reviewed fork PR.
 - `work` is this fork's default integration branch. Develop upstream-bound
   changes on a topic from `main`; develop fork infrastructure on a topic from
   `work`. Open a fork PR against `work` and review its CI before submission.
-- Upstream also has 4.0.x, 4.1.x, 4.2.x, 4.3.x and 5.0.x. This setup does not change or sync
-  those branches; inspect their roles before creating any extra tracks.
+- Numeric `x.y.x` release lines are separate fast-forward mirrors. Never merge them into `work`.
 
 Upstream's existing workflows target `main`. The separate fork CI targets
 `work` PRs and pushes and runs: npm ci, lint, Vite build, and Vitest test:run (Node 22 and 24).
