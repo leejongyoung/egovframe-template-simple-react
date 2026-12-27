@@ -22,17 +22,13 @@ add a targeted verification and record the exact command/result in the PR.
 
 ## Upstream submissions
 
-Batch reviewed work and use a clean checkout to run
-`scripts/open_upstream_pr.sh work main --title "..." --body-file /path/to/body.md`.
-It creates a disposable `upstream-submit/*` head and removes fork-only files.
-Inspect the proposed diff and file list against current upstream `main` before
-sending. Add any new fork-only files to the script's `DENYLIST`. Never use
-`work` or a continuing development branch as an upstream PR head: open PR
-diffs change after later pushes to their head branch.
+Run from a full clone. Start with a fork issue, reference it in the fork PR body, and merge into `work` after review. Preview only the selected PRs (repeat `--pr` to batch):
 
-The daily `.github/workflows/check-upstream-pr-hygiene.yml` checks all open
-upstream PR heads authored by this fork owner from default branch `work`.
-A failure remains an alert until an unsafe PR is closed or resubmitted.
+```sh
+scripts/open_upstream_pr.sh work main --pr "$PR" --issue "$ISSUE" --title "$TITLE" --body-file /path/to/body.md
+```
+
+Review the diff against the current upstream base, then add `--publish` to create a new submission. The pinned [shared policy](https://github.com/leejongyoung/egovframe-docs/blob/4b1a7b774dd30bb1f3203733e887090ff9a41a4a/scripts/submission_policy.py) excludes fork automation and assistant files. Never publish directly from `work` or update an existing PR head. Only `upstream-submit`, `upstream-submit-<id>` and `upstream-submit/<id>` are submission heads. The [daily monitor](https://github.com/leejongyoung/egovframe-template-simple-react/issues/25) checks our open PR heads and changed paths.
 Record cross-branch and tool-version dependencies in PR bodies; creation,
 draft/ready state, CI, and merge are separate events. Upstream maintainers
 control the merge.
