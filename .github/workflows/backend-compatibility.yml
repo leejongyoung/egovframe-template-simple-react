@@ -1,8 +1,8 @@
-name: React 164 and Backend 235 compatibility
+name: React and Spring Boot 4 compatibility
 
 on:
   push:
-    branches: [verify/react-164-backend-235]
+    branches: [ci/react-spring7-boot4]
   workflow_dispatch:
 
 permissions:
@@ -33,6 +33,7 @@ jobs:
           retention-days: 1
 
   browser:
+    name: Chrome / Boot ${{ matrix.boot }} / JDK ${{ matrix.java }}
     needs: frontend
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -40,6 +41,7 @@ jobs:
       fail-fast: false
       matrix:
         java: [17, 21, 25]
+        boot: ['4.1.4', '4.2.1']
     steps:
       - uses: actions/checkout@v6
         with:
@@ -57,7 +59,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           repository: leejongyoung/egovframe-template-simple-backend
-          ref: e408a36fb78b7c6d0855b40173a9599295fd5237
+          ref: ed6a1571cd6f50e5536b4f47b1a802d79e9da1d2
           path: backend
           persist-credentials: false
       - uses: actions/setup-java@v6
@@ -72,9 +74,9 @@ jobs:
         run: |
           npm run preview -- --host localhost --port 3000 --strictPort &
           curl -fsS --retry 15 --retry-connrefused --retry-delay 1 http://localhost:3000/login -o /dev/null
-      - name: Verify and package the backend with the submitted React login page
+      - name: Verify and package the backend with the React login page
         working-directory: backend
-        run: xvfb-run -a mvn -B -ntp -DfailIfNoTests=true verify
+        run: xvfb-run -a mvn -B -ntp -Dspring-boot.version=${{ matrix.boot }} -DfailIfNoTests=true verify
       - name: Start the packaged backend with its embedded database
         working-directory: backend
         run: |
