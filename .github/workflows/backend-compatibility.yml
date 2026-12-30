@@ -1,8 +1,8 @@
-name: React and Backend compatibility
+name: React 164 and Backend 235 compatibility
 
 on:
   push:
-    branches: [verify/react-164-jdk]
+    branches: [verify/react-164-backend-235]
   workflow_dispatch:
 
 permissions:
@@ -56,8 +56,8 @@ jobs:
       - run: npm install --prefix "$RUNNER_TEMP/browser" --no-audit --no-fund --ignore-scripts playwright-core@1.66.1
       - uses: actions/checkout@v6
         with:
-          repository: eGovFramework/egovframe-template-simple-backend
-          ref: 02ed00bae66790407e00ca7cf3db3728d3531fd3
+          repository: leejongyoung/egovframe-template-simple-backend
+          ref: e408a36fb78b7c6d0855b40173a9599295fd5237
           path: backend
           persist-credentials: false
       - uses: actions/setup-java@v6
@@ -66,15 +66,21 @@ jobs:
           java-version: ${{ matrix.java }}
           cache: maven
           cache-dependency-path: backend/pom.xml
-      - name: Start the dev backend and preview the production build
+      - name: Preview the production build for Selenium
         env:
           VITE_APP_API_PROXY_TARGET: http://127.0.0.1:8080
         run: |
+          npm run preview -- --host localhost --port 3000 --strictPort &
+          curl -fsS --retry 15 --retry-connrefused --retry-delay 1 http://localhost:3000/login -o /dev/null
+      - name: Verify and package the backend with the submitted React login page
+        working-directory: backend
+        run: xvfb-run -a mvn -B -ntp -DfailIfNoTests=true verify
+      - name: Start the packaged backend with its embedded database
+        working-directory: backend
+        run: |
           java -version
-          mvn -B -ntp -f backend/pom.xml compile
           EGOV_JWT_SECRET="$(openssl rand -base64 48)" EGOV_CRYPTO_KEY="$(openssl rand -base64 48)" \
-            mvn -B -ntp -f backend/pom.xml spring-boot:run > "$RUNNER_TEMP/backend.log" 2>&1 &
-          npm run preview -- --host 127.0.0.1 --port 3000 --strictPort &
+            java -jar target/*.jar --server.address=127.0.0.1 > "$RUNNER_TEMP/backend.log" 2>&1 &
           curl -fsS --retry 120 --retry-connrefused --retry-delay 1 \
             http://127.0.0.1:8080/mainPage -o /dev/null || {
             grep -E 'ERROR|Exception|Caused by' "$RUNNER_TEMP/backend.log" | tail -20

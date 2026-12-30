@@ -4,7 +4,7 @@ const { chromium } = require(`${process.env.RUNNER_TEMP}/browser/node_modules/pl
 async function check() {
   const browser = await chromium.launch({ channel: 'chrome' });
   try {
-    const origin = 'http://127.0.0.1:3000';
+    const origin = 'http://localhost:3000';
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
