@@ -1,0 +1,84 @@
+name: React and Backend compatibility
+
+on:
+  push:
+    branches: [verify/react-164-jdk]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run test:run
+        env:
+          NODE_ENV: test
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1
+
+  browser:
+    needs: frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        java: [17, 21, 25]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: dist
+      - run: npm ci --no-audit --no-fund
+      - run: npm install --prefix "$RUNNER_TEMP/browser" --no-audit --no-fund --ignore-scripts playwright-core@1.66.1
+      - uses: actions/checkout@v6
+        with:
+          repository: eGovFramework/egovframe-template-simple-backend
+          ref: 02ed00bae66790407e00ca7cf3db3728d3531fd3
+          path: backend
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - name: Start the dev backend and preview the production build
+        env:
+          VITE_APP_API_PROXY_TARGET: http://127.0.0.1:8080
+        run: |
+          java -version
+          mvn -B -ntp -f backend/pom.xml compile
+          EGOV_JWT_SECRET="$(openssl rand -base64 48)" EGOV_CRYPTO_KEY="$(openssl rand -base64 48)" \
+            mvn -B -ntp -f backend/pom.xml spring-boot:run > "$RUNNER_TEMP/backend.log" 2>&1 &
+          npm run preview -- --host 127.0.0.1 --port 3000 --strictPort &
+          curl -fsS --retry 120 --retry-connrefused --retry-delay 1 \
+            http://127.0.0.1:8080/mainPage -o /dev/null || {
+            grep -E 'ERROR|Exception|Caused by' "$RUNNER_TEMP/backend.log" | tail -20
+            exit 1
+          }
+      - name: Check anonymous navigation and live board responses in Chrome
+        run: node "$GITHUB_WORKSPACE/.github/check-backend.cjs"
